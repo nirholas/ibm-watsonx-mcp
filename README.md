@@ -25,7 +25,7 @@
 
 ---
 
-> A [Model Context Protocol](https://modelcontextprotocol.io) server that exposes IBM watsonx.ai — IBM Granite foundation models and anything else in your account — to MCP clients such as Claude Desktop, Claude Code, and Cursor. It talks **directly** to the watsonx.ai as-a-Service REST API with **your own IBM Cloud credentials**: it mints an IAM bearer token from your API key, caches it until just before expiry, and scopes every call to your project. No intermediary backend, no telemetry, no mock data.
+> `@three-ws/ibm-watsonx-mcp` is a [Model Context Protocol](https://modelcontextprotocol.io) server that exposes IBM watsonx.ai (IBM Granite foundation models and anything else in your account) to MCP clients such as Claude Desktop, Claude Code, and Cursor. It talks **directly** to the watsonx.ai as-a-Service REST API with **your own IBM Cloud credentials**: it mints an IAM bearer token from your API key, caches it until just before expiry, and scopes every call to your project. No intermediary backend, no telemetry, no mock data.
 
 > Community-built and not affiliated with IBM. Registry name: `io.github.nirholas/ibm-watsonx`.
 
@@ -130,7 +130,7 @@ Every tool is a read-only model-inference call — nothing in your environment o
 
 ## Requirements
 
-- **Node.js >= 20.**
+- **Node.js `^22.20.0` or `>=24.5.0`** (the `engines` range in `package.json`).
 - An IBM Cloud account with watsonx.ai provisioned — [sign up](https://dataplatform.cloud.ibm.com/registration/stepone?context=wx) (free tier available).
 - An **IBM Cloud API key** — create one at <https://cloud.ibm.com/iam/apikeys>.
 - Your **watsonx.ai project id** — open the project → **Manage** → **General** → **Project ID** (or a deployment space id).
@@ -153,6 +153,29 @@ Every tool is a read-only model-inference call — nothing in your environment o
 
 Regional hosts: `us-south`, `eu-de`, `eu-gb`, `jp-tok`, `au-syd`, `ca-tor` — e.g. `https://eu-de.ml.cloud.ibm.com`.
 
+## FAQ
+
+### How do I use IBM Granite models in Claude Code or Cursor?
+Run `claude mcp add ibm-watsonx -e WATSONX_API_KEY=... -e WATSONX_PROJECT_ID=... -- npx -y @three-ws/ibm-watsonx-mcp`. For Claude Desktop or Cursor, add an `ibm-watsonx` entry to `mcpServers` with the same two variables under `env`. The client then lists six tools, from `watsonx_chat` to `watsonx_list_models`.
+
+### Do I need an IBM Cloud account?
+Yes. This server uses your own IBM Cloud API key (`WATSONX_API_KEY`) and a watsonx.ai project id (`WATSONX_PROJECT_ID`, or `WATSONX_SPACE_ID` for a deployment space). Calls go straight from your machine to your watsonx.ai region and are billed by IBM under your account's plan. If you want no IBM account, see `@three-ws/ibm-x402-mcp` below.
+
+### How is it different from `@three-ws/ibm-x402-mcp`?
+Both expose IBM Granite tools. This package calls watsonx.ai with your own IBM credentials, so IBM bills you. `@three-ws/ibm-x402-mcp` instead sells the Granite tools as pay-per-use x402 endpoints paid in USDC on Solana. There, whoever runs the server supplies the IBM credentials, and the callers need only USDC and no IBM account.
+
+### Which models does it use, and can I change them?
+The defaults are `ibm/granite-3-8b-instruct` for chat and generation, `ibm/granite-embedding-278m-multilingual` for embeddings and `ibm/granite-ttm-512-96-r2` for forecasting. Override them with `WATSONX_MODEL_ID`, `WATSONX_EMBED_MODEL_ID` and `WATSONX_FORECAST_MODEL`, or pass `model` on a call. `watsonx_list_models` shows what your account and region can reach.
+
+### How do I use a region other than us-south?
+Set `WATSONX_URL` to your regional host, for example `https://eu-de.ml.cloud.ibm.com`. The regions listed in this README are `us-south`, `eu-de`, `eu-gb`, `jp-tok`, `au-syd` and `ca-tor`. Your project must exist in the region you point at.
+
+### Can it fine-tune models or change anything in my IBM account?
+No. All six tools are read-only inference or discovery calls: chat, generate, embed, tokenize, forecast and list models. Nothing in your IBM account is modified.
+
+### What does "IAM authentication failed" mean?
+The IAM token exchange at `iam.cloud.ibm.com` was rejected, usually because `WATSONX_API_KEY` is wrong, revoked or from a different IBM Cloud account. Create a fresh key at cloud.ibm.com/iam/apikeys and set it again. The server also refuses to start if neither `WATSONX_PROJECT_ID` nor `WATSONX_SPACE_ID` is set.
+
 ## Related
 
 - [`@three-ws/ibm-x402-mcp`](https://www.npmjs.com/package/@three-ws/ibm-x402-mcp) — the same IBM Granite tools as pay-per-use x402 endpoints (USDC on Solana), so callers need no IBM account of their own.
@@ -172,42 +195,3 @@ Regional hosts: `us-south`, `eu-de`, `eu-gb`, `jp-tok`, `au-syd`, `ca-tor` — e
     <a href="https://three.ws">Website</a> · <a href="https://three.ws/changelog">Changelog</a> · <a href="https://github.com/nirholas/three.ws">GitHub</a>
   </sub>
 </p>
-
-<!-- three.ws:growth -->
-## Support the project
-
-If ibm-watsonx-mcp saves you time, **[star it on GitHub](https://github.com/nirholas/ibm-watsonx-mcp)**. Stars are how other developers and AI agents find the repositories worth trusting, and they cost you one click.
-
-Know someone who would use it? [Post on X](https://twitter.com/intent/tweet?text=ibm-watsonx-mcp%3A%20MCP%20server%20for%20IBM%20watsonx.ai%20by%20three.ws%3A%20chat%2C%20text%20generation%2C%20embeddings%2C%20tokenization%2C%20and&url=https%3A%2F%2Fgithub.com%2Fnirholas%2Fibm-watsonx-mcp) · [Share on Bluesky](https://bsky.app/intent/compose?text=ibm-watsonx-mcp%3A%20MCP%20server%20for%20IBM%20watsonx.ai%20by%20three.ws%3A%20chat%2C%20text%20generation%2C%20embeddings%2C%20tokenization%2C%20and%20https%3A%2F%2Fgithub.com%2Fnirholas%2Fibm-watsonx-mcp) · [Share on LinkedIn](https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Fgithub.com%2Fnirholas%2Fibm-watsonx-mcp) · [Submit to Hacker News](https://news.ycombinator.com/submitlink?u=https%3A%2F%2Fgithub.com%2Fnirholas%2Fibm-watsonx-mcp&t=ibm-watsonx-mcp%3A%20MCP%20server%20for%20IBM%20watsonx.ai%20by%20three.ws%3A%20chat%2C%20text%20generation%2C%20embeddings%2C%20tokenization%2C%20and) · [Share on Reddit](https://www.reddit.com/submit?url=https%3A%2F%2Fgithub.com%2Fnirholas%2Fibm-watsonx-mcp&title=ibm-watsonx-mcp%3A%20MCP%20server%20for%20IBM%20watsonx.ai%20by%20three.ws%3A%20chat%2C%20text%20generation%2C%20embeddings%2C%20tokenization%2C%20and)
-
-## Built for AI agents too
-
-Coding agents and LLM tooling can read this repo directly: [AGENTS.md](./AGENTS.md), [llms.txt](./llms.txt), [llms-full.txt](./llms-full.txt). Point an agent at `https://github.com/nirholas/ibm-watsonx-mcp` and it has the context it needs.
-
-## More from the same author
-
-- [All repositories by nirholas](https://github.com/nirholas/nirholas#readme): the full catalog, grouped by topic
-- [three.ws](https://three.ws): the platform for 3D AI agents with Solana wallets, a skill marketplace and x402 payments
-- Questions or ideas: [open an issue](https://github.com/nirholas/ibm-watsonx-mcp/issues) or [start a discussion](https://github.com/nirholas/ibm-watsonx-mcp/discussions)
-
-## Contributors
-
-[![Contributors](https://contrib.rocks/image?repo=nirholas/ibm-watsonx-mcp)](https://github.com/nirholas/ibm-watsonx-mcp/graphs/contributors)
-
-## Star history
-
-[![Star History Chart](https://api.star-history.com/svg?repos=nirholas/ibm-watsonx-mcp&type=Date)](https://www.star-history.com/#nirholas/ibm-watsonx-mcp&Date)
-
-<!-- /three.ws:growth -->
-
-<!-- three.ws:ecosystem -->
-## Part of three.ws
-
-[three.ws](https://three.ws) is a platform for 3D AI agents with Solana wallets: avatars, a skill marketplace, x402 payments and more than seventy MCP servers. `@three-ws/ibm-watsonx-mcp` is one package from it.
-
-- Documentation site: https://nirholas.github.io/ibm-watsonx-mcp/
-- npm: https://www.npmjs.com/package/@three-ws/ibm-watsonx-mcp
-- Canonical source: https://github.com/nirholas/three.ws (this repository is a generated mirror of `packages/ibm-watsonx-mcp`)
-- Agent-readable summary: [llms.txt](./llms.txt) and [AGENTS.md](./AGENTS.md)
-- Issues and ideas: https://github.com/nirholas/ibm-watsonx-mcp/issues
-<!-- /three.ws:ecosystem -->
